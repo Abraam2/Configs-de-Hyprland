@@ -3,7 +3,8 @@ return {
     "saghen/blink.cmp",
     opts = {
       enabled = function()
-        return not vim.tbl_contains({ "markdown", "text" }, vim.bo.filetype)
+        return not vim.g.blink_disabled
+          and not vim.tbl_contains({ "markdown", "text" }, vim.bo.filetype)
           and vim.bo.buftype ~= "prompt"
           and vim.b.completion ~= false
       end,

@@ -19,6 +19,21 @@ local LazyVim = require("lazyvim.util")
 -------------------------------------------------------------------------------
 --                         0. ZONA DE PRUEBAS                             --
 -------------------------------------------------------------------------------
+Snacks.toggle
+  .new({
+    id = "blink_cmp",
+    name = "blink.cmp",
+    get = function()
+      return not vim.g.blink_disabled
+    end,
+    set = function(state)
+      vim.g.blink_disabled = not state
+      if vim.g.blink_disabled then
+        require("blink.cmp").hide()
+      end
+    end,
+  })
+  :map("<leader>cL")
 
 vim.keymap.set("n", "<leader>cD", function()
   vim.diagnostic.enable(not vim.diagnostic.is_enabled())
@@ -27,10 +42,14 @@ end, { desc = "Toggle diagnostics (all)" })
 -- Al pulsar Alt + ñ en modo inserción: escribe {} y retrocede el cursor un espacio
 vim.keymap.set("i", "<M-ñ>", "{}<Left>", { desc = "Insertar llaves con cursor en medio" })
 
-vim.keymap.set("i", "<C-ñ>", "{}<Left>", { desc = "Insertar llaves con cursor en medio" })
+vim.keymap.set("i", "<M-s>", "<><Left>", { desc = "Insertar tag con cursor en medio" })
+vim.keymap.set("i", "<M-d>", "</><Left>", { desc = "Insertar tag con cursor en medio" })
+
+vim.keymap.set("i", "<M-a>", "<></>", { desc = "Insertar tag con cursor en medio" })
 
 -- Al pulsar Alt + f en modo inserción: escribe [] y retrocede el cursor un espacio
 vim.keymap.set("i", "<M-f>", "[]<Left>", { desc = "Insertar llaves con cursor en medio" })
+vim.keymap.set("i", "<C-f>", "[]<Left>", { desc = "Insertar llaves con cursor en medio" })
 
 if not vim.g.vscode then
   local live = require("utils.liveExp")

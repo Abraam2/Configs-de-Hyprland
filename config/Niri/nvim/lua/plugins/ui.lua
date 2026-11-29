@@ -21,7 +21,7 @@ return {
         { "<leader>Y", icon = { icon = " ", hl = "@tag" }, desc = "Open Yazi" },
         { "<leader>/", icon = { icon = "󰈞 ", hl = "DiagnosticHint" }, desc = "Grep (Root Dir)" },
         { "<leader>n", icon = { icon = "󰂚 ", hl = "Constant" }, desc = "Notification History" },
-        { "<leader>a", icon = { icon = " ", hl = "Constant" }, desc = "AI" },
+        -- { "<leader>a", icon = { icon = " ", hl = "Constant" }, desc = "AI" },
         { "<leader>:", icon = { icon = " ", hl = "DiagnosticWarn" }, desc = "Command History" },
         { "<leader>l", icon = { icon = " ", hl = "DiagnosticWarn" }, desc = "Live Server" },
         { "<leader>r", icon = { icon = "󰐊", hl = "Keyword" }, desc = "Run Code" },
