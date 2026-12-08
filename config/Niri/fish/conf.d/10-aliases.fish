@@ -10,6 +10,25 @@ alias shutdown='systemctl poweroff'
 alias copy='wl-copy'
 
 # -----------------------------------------------------
+# GENERAL
+# -----------------------------------------------------
+
+# Alias básico: descarga en la mejor calidad y guarda en ~/Videos
+alias ytmkv='yt-dlp -P "$HOME/Documentos/PanchiDescargas" -o "%(title)s.%(ext)s"'
+
+alias ytv='yt-dlp -f "bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=1080]" --merge-output-format mp4 -P "$HOME/Documentos/PanchiDescargas"'
+alias ytvideo='yt-dlp -f "bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=1080]" --merge-output-format mp4 -P "$HOME/Documentos/PanchiDescargas"'
+
+# Alias para audio: extrae MP3 de alta calidad
+alias yta='yt-dlp -x --audio-format mp3 --audio-quality 0 -P "$HOME/Documentos/PanchiDescargas"'
+alias ytaudio='yt-dlp -x --audio-format mp3 --audio-quality 0 -P "$HOME/Documentos/PanchiDescargas"'
+
+# ytv -a lista.txt para descargar de una lista
+
+# Alias con SponsorBlock: salta patrocinios y guarda miniatura/subs
+alias ytsponsor='yt-dlp --sponsorblock-remove sponsor,selfpromo --embed-thumbnail --embed-subs --write-auto-subs --sub-langs "es.*,en.*"'
+
+# -----------------------------------------------------
 # Random
 # -----------------------------------------------------
 #

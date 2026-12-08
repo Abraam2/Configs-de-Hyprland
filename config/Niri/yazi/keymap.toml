@@ -175,13 +175,8 @@ desc = "Convertir imágenes con magia"
 
 [[mgr.prepend_keymap]]
 on = ["C", "m"]
-run = 'shell --block --confirm -- mkv2mp4 %s'
-desc = "MKV a MP4 (mantiene nombre)"
-
-[[mgr.prepend_keymap]]
-on = ["C", "n"]
-run = 'shell --block --confirm -- mkv2mp4 -n %s'
-desc = "MKV a MP4 (solo número cap)"
+run = 'shell --block --confirm -- for f in %s; do ffmpeg -i "$f" -c copy "${f%.mkv}.mp4"; done'
+desc = "MKV a MP4"
 
 [[mgr.prepend_keymap]]
 on = ["t", "k"]

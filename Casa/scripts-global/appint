@@ -2,6 +2,14 @@
 # Uso: ./appint /ruta/MiApp.AppImage
 set -euo pipefail
 
+# ---------------------------------------------------------------
+# Comprobaciones iniciales
+# ---------------------------------------------------------------
+if [ $# -ne 1 ]; then
+    echo "Uso: $0 /ruta/MiApp.AppImage"
+    exit 1
+fi
+
 src=$(realpath "$1")
 [ -f "$src" ] || {
     echo "No existe: $src"
@@ -13,40 +21,96 @@ icons="$HOME/.local/share/icons/appimage"
 desk="$HOME/.local/share/applications"
 mkdir -p "$apps" "$icons" "$desk"
 
+# ---------------------------------------------------------------
 # Mover el AppImage a un sitio fijo
+# ---------------------------------------------------------------
 dest="$apps/$(basename "$src")"
-[ "$src" = "$dest" ] || mv "$src" "$dest"
+if [ "$src" != "$dest" ]; then
+    mv "$src" "$dest"
+fi
 chmod +x "$dest"
 
-# Extraer solo el .desktop y el icono
+# ---------------------------------------------------------------
+# Extraer TODO el AppImage (lento pero fiable)
+# ---------------------------------------------------------------
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
-"$dest" --appimage-extract '*.desktop' >/dev/null
-d=$(ls squashfs-root/*.desktop | head -n1)
-icon=$(grep -m1 '^Icon=' "$d" | cut -d= -f2)
 
-"$dest" --appimage-extract "$icon.*" >/dev/null 2>&1 || true
-img=$(ls squashfs-root/"$icon".* 2>/dev/null | head -n1 || true)
-[ -n "$img" ] && cp "$img" "$icons/" && iconpath="$icons/$(basename "$img")" || iconpath="$icon"
+echo "Extrayendo AppImage (esto puede tardar)..."
+"$dest" --appimage-extract >/dev/null
 
-# Nombre: el original o uno personalizado
-orig_name=$(grep -m1 '^Name=' "$d" | cut -d= -f2-)
+root="$tmp/squashfs-root"
+[ -d "$root" ] || {
+    echo "Error: no se generó squashfs-root"
+    exit 1
+}
+
+# ---------------------------------------------------------------
+# Localizar el .desktop
+# ---------------------------------------------------------------
+d=$(find "$root" -name '*.desktop' -type f | head -n1 || true)
+[ -n "$d" ] || {
+    echo "No se encontró ningún .desktop dentro del AppImage"
+    exit 1
+}
+echo "Usando .desktop: ${d#$root/}"
+
+# ---------------------------------------------------------------
+# Localizar el icono
+# ---------------------------------------------------------------
+icon=$(grep -m1 '^Icon=' "$d" | cut -d= -f2- || true)
+iconpath=""
+
+if [ -n "$icon" ]; then
+    img=""
+    if [[ "$icon" = /* ]]; then
+        # Ruta absoluta dentro del squashfs
+        img=$(find "$root" -path "*${icon}" -type f 2>/dev/null | head -n1 || true)
+    else
+        # Nombre: buscar recursivamente con extensiones típicas
+        for ext in png svg xpm; do
+            img=$(find "$root" -name "${icon}.${ext}" -type f 2>/dev/null | head -n1 || true)
+            [ -n "$img" ] && break
+        done
+    fi
+
+    if [ -n "$img" ] && [ -f "$img" ]; then
+        cp "$img" "$icons/"
+        iconpath="$icons/$(basename "$img")"
+        echo "Icono copiado: $iconpath"
+    else
+        # Fallback: usar el nombre tal cual (puede resolverse por el tema de iconos)
+        iconpath="$icon"
+        echo "Aviso: no se encontró el fichero del icono '$icon', se usará el nombre tal cual"
+    fi
+else
+    # Sin Icon=: usar el nombre base del AppImage como mejor esfuerzo
+    iconpath="$(basename "$dest" .AppImage)"
+    echo "Aviso: el .desktop no define Icon=, se usará '$iconpath'"
+fi
+
+# ---------------------------------------------------------------
+# Nombre a mostrar
+# ---------------------------------------------------------------
+orig_name=$(grep -m1 '^Name=' "$d" | cut -d= -f2- || true)
 [ -n "$orig_name" ] || orig_name=$(basename "$dest" .AppImage)
 
 echo "Nombre actual: $orig_name"
-read -rp "Nuevo nombre (Enter para dejarlo igual): " custom
+read -rp "Nuevo nombre (Enter para dejarlo igual): " custom || true
 name="${custom:-$orig_name}"
 
 # Escapar caracteres especiales para sed
 name_esc=$(printf '%s' "$name" | sed 's/[&|\\]/\\&/g')
 
-# Nombre de fichero seguro a partir del nombre elegido
-slug=$(printf '%s' "$name" | tr '[:upper:] ' '[:lower:]-' | tr -cd 'a-z0-9._-')
+# Slug seguro para el nombre del fichero .desktop
+slug=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | tr -cd 'a-z0-9._-')
 [ -n "$slug" ] || slug=$(basename "$dest" .AppImage)
 out="$desk/appimage-$slug.desktop"
 
-# Reescribir Name, Exec e Icon
+# ---------------------------------------------------------------
+# Reescribir Name, Exec, Icon y limpiar campos problemáticos
+# ---------------------------------------------------------------
 sed -e "0,/^Name=/s|^Name=.*|Name=$name_esc|" \
     -e "/^Name\[.*\]=/d" \
     -e "s|^Exec=.*|Exec=\"$dest\" %U|" \
@@ -56,4 +120,8 @@ sed -e "0,/^Name=/s|^Name=.*|Name=$name_esc|" \
 
 chmod +x "$out"
 update-desktop-database "$desk" 2>/dev/null || true
-echo "Integrado como '$name': $out"
+
+echo
+echo "Integrado como '$name'"
+echo "  .desktop: $out"
+echo "  Icono:    $iconpath"
