@@ -1,5 +1,10 @@
 local M = {}
 
+-- CONFIGURACIÓN DE JAVA (Ruta exacta de tu IntelliJ)
+local JAVA_HOME = "/home/abraham/.jdks/temurin-25.0.5.1"
+local JAVAC = JAVA_HOME .. "/bin/javac"
+local JAVA = JAVA_HOME .. "/bin/java"
+
 -- Función genérica: external = true (abre Kitty), false (terminal inferior Snacks)
 local function execute(external)
   -- 1. DICCIONARIO DE LENGUAJES
@@ -7,9 +12,10 @@ local function execute(external)
     python = { exe = "python3", cmd = "export PYTHON_COLORS=1; python3 -u " },
     javascript = { exe = "node", cmd = "export FORCE_COLOR=1; node " },
     typescript = { exe = "tsx", cmd = "export FORCE_COLOR=1; tsx " },
-    c = { exe = "gcc", cmd = "gcc -fdiagnostics-color=always " },
+    -- c = { exe = "gcc", cmd = "gcc -fdiagnostics-color=always " }, Básico
+    c = { exe = "gcc", cmd = "gcc -Wall -Wextra -Wpedantic -fdiagnostics-color=always " }, -- Con más chuchas, probar y desactivar si es una shit
     cpp = { exe = "g++", cmd = "g++ -fdiagnostics-color=always " },
-    java = { exe = "javac", cmd = "javac " },
+    java = { exe = JAVAC, cmd = JAVAC .. " " },
     cs = { exe = "mcs", cmd = "" },
     lua = { exe = "lua", cmd = "lua " },
     bash = { exe = "bash", cmd = "bash " },
@@ -65,7 +71,41 @@ local function execute(external)
   if ft == "c" or ft == "cpp" or ft == "rust" then
     final_exec_cmd = string.format("%s %q -o %q/%q && %q/%q", config.cmd, file, cwd, name, cwd, name)
   elseif ft == "java" then
-    final_exec_cmd = string.format("javac %q && java %q", file, name)
+    local text = table.concat(vim.api.nvim_buf_get_lines(target_buf, 0, -1, false), "\n")
+    text = text:gsub("/%*.-%*/", "")
+    local package
+    for _, line in ipairs(vim.split(text, "\n")) do
+      package = line:match("^%s*package%s+([%w_%.]+)%s*;")
+      if package then
+        break
+      end
+    end
+
+    local root, full_class = cwd, name
+    if package then
+      local parts = vim.split(package, ".", { plain = true })
+      for i = #parts, 1, -1 do
+        if vim.fn.fnamemodify(root, ":t") ~= parts[i] then
+          vim.notify("El package no coincide con las carpetas", vim.log.levels.ERROR)
+          return
+        end
+        root = vim.fn.fnamemodify(root, ":h")
+      end
+      full_class = package .. "." .. name
+    end
+
+    local out = root .. "/out/neovim"
+    local q = vim.fn.shellescape
+    final_exec_cmd = string.format(
+      "%s -g -encoding UTF-8 -d %s -sourcepath %s %s && %s -cp %s %s",
+      q(JAVAC),
+      q(out),
+      q(root),
+      q(file),
+      q(JAVA),
+      q(out),
+      q(full_class)
+    )
   elseif ft == "cs" then
     local has_proj = #vim.fn.globpath(cwd, "*.csproj") > 0
     if has_proj then
@@ -78,13 +118,12 @@ local function execute(external)
   end
 
   local bash_wrapper = string.format(
-    "export TERM=xterm-256color; %s; echo; echo '--- Proceso terminado. Intro para cerrar ---'; read",
+    "export TERM=xterm-256color; %s; echo; echo -e '\n\\033[1;35m--- Proceso terminado. Intro para cerrar ---\\033[0m'; read",
     final_exec_cmd
   )
 
   -- 3. LANZAMIENTO SEGÚN MODO
   if external then
-    -- Abre una ventana flotante/independiente de Kitty en segundo plano sin bloquear Neovim
     local kitty_cmd = {
       "kitty",
       "--directory",
@@ -97,16 +136,13 @@ local function execute(external)
     }
     vim.fn.jobstart(kitty_cmd, { detach = true })
   else
-    -- Limpiar terminales previas de Snacks
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal" then
         vim.cmd("noautocmd bdelete! " .. buf)
       end
     end
 
-    local cmd_final = string.format("bash -c %q", bash_wrapper)
-
-    require("snacks").terminal.open(cmd_final, {
+    require("snacks").terminal.open({ "bash", "-c", bash_wrapper }, {
       win = {
         position = "bottom",
         height = 12,
