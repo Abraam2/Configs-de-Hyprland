@@ -52,7 +52,7 @@ binds {
     
     // Exploradores de archivos
     // Mod+E hotkey-overlay-title="File manager (Yazi)" { spawn-sh "env EDITOR=$HOME/scripts-global/nv kitty --class yazi -e yazi"; }
-    Mod+E hotkey-overlay-title="File manager (Yazi)" { spawn-sh "nemo"; }
+    Mod+E hotkey-overlay-title="File manager" { spawn-sh "luciole"; }
     Mod+Y hotkey-overlay-title="File manager (Yazi)" { spawn-sh "env EDITOR=$HOME/scripts-global/nv kitty --class yazi -e yazi"; }
     Mod+Shift+E hotkey-overlay-title="File manager (floating)" { spawn "nemo" "--name=dfr.floating.thunar"; }
 
@@ -223,7 +223,6 @@ binds {
     Mod+F11 hotkey-overlay-title="Raise volume" allow-when-locked=true { spawn-sh "noctalia msg volume-up"; }
     Mod+F10 hotkey-overlay-title="Lower volume" allow-when-locked=true { spawn-sh "noctalia msg volume-down"; }
     Mod+F9 hotkey-overlay-title="Mute audio" allow-when-locked=true { spawn-sh "noctalia msg volume-mute"; }
-
     Mod+F2 hotkey-overlay-title="Increase brightness" { spawn-sh "noctalia msg brightness-up"; }
     Mod+F1 hotkey-overlay-title="Decrease brightness" { spawn-sh "noctalia msg brightness-down"; }
     Mod+F8 hotkey-overlay-title="Next track" allow-when-locked=true { spawn-sh "playerctl next"; }

@@ -1,100 +1,91 @@
 #!/usr/bin/env bash
 
-# ------------------------------------------------------
-# Pregunta de seguridad inicial
-# ------------------------------------------------------
+has() { command -v "$1" >/dev/null 2>&1; }
+notify() { has notify-send && notify-send "$@"; }
+
 clear
 echo "================================================="
 echo " ⚠️  SE PROCEDERÁ A ACTUALIZAR TODO EL SISTEMA"
 echo "================================================="
-read -p "¿Deseas continuar? [Y/n]: " respuesta
+echo " 1) Desatendido  (sin preguntas, te aviso al acabar)"
+echo " 2) Supervisado  (ves los cambios y confirmas tú)"
+echo " 3) Cancelar"
+read -rp "Elige [1/2/3] (por defecto 2): " modo
+modo=${modo:-2}
 
-# Si el usuario no escribe nada (sólo da Intro) o escribe Y/y/S/s/si, continúa.
-if [[ -n "$respuesta" && ! "$respuesta" =~ ^[YySs]$|^[S|s][I|i]$ ]]; then
-    echo ":: Actualización cancelada por el usuario."
+case "$modo" in
+1) unattended=1 ;;
+2) unattended=0 ;;
+*)
+    echo ":: Actualización cancelada."
     exit 0
+    ;;
+esac
+
+# Helper de Arch
+if has yay; then
+    update_cmd=(yay -Syu)
+elif has paru; then
+    update_cmd=(paru -Syu)
+else
+    update_cmd=(sudo pacman -Syu)
 fi
 
-# Check if command exists
-_checkCommandExists() {
-    cmd="$1"
-    if ! command -v "$cmd" >/dev/null; then
-        echo 1
-        return
-    fi
-    echo 0
-}
+log="$HOME/.cache/ml4w/last_update.log"
+mkdir -p "$HOME/.cache/ml4w"
 
-_isInstalled() {
-    package="$1"
-    case $install_platform in
-    arch)
-        check="$($aur_helper -Qs --color always "${package}" | grep "local" | grep "${package} ")"
-        ;;
-    fedora)
-        check="$(dnf repoquery --quiet --installed ""${package}*"")"
-        ;;
-    *) ;;
-    esac
-
-    if [ -n "${check}" ]; then
-        echo 0
-        return
-    fi
-    echo 1
-    return
-}
-
-# ------------------------------------------------------
-# Confirm Start (SALTADO)
-# ------------------------------------------------------
 clear
-figlet -f smslant "Updates"
-echo ":: Iniciando actualización automática..."
+has figlet && figlet -f smslant "Updates"
 
-# -----------------------------------------------------
-# Install update
-# -----------------------------------------------------
+if [[ $unattended == 1 ]]; then
+    echo ":: Modo desatendido. Escribe tu contraseña una vez y ya puedes irte."
+    sudo -v || exit 1
+    # Mantiene sudo vivo durante toda la actualización
+    (while true; do
+        sudo -n true
+        sleep 50
+    done) 2>/dev/null &
+    keepalive=$!
+    trap 'kill $keepalive 2>/dev/null' EXIT
 
-# Arch Linux
-if [[ $(_checkCommandExists "pacman") == 0 ]]; then
-    if [[ $(_checkCommandExists "yay") == 0 ]]; then
-        # Actualiza todo (incluido AUR) sin preguntar
-        yay -Syu --noconfirm
-    elif [[ $(_checkCommandExists "paru") == 0 ]]; then
-        # Actualiza todo (incluido AUR) sin preguntar
-        paru -Syu --noconfirm
-    else
-        # Si no hay helper, usa pacman (necesitará sudo)
-        sudo pacman -Syu --noconfirm
-    fi
-
-# Fedora
-elif [[ $(_checkCommandExists "dnf") == 0 ]]; then
-    # -y acepta todo automáticamente
-    sudo dnf upgrade -y
+    update_cmd+=(--noconfirm)
+    set -o pipefail
+    "${update_cmd[@]}" 2>&1 | tee "$log"
+    status=$?
+    set +o pipefail
 else
-    echo ":: ERROR - Plataforma no soportada"
+    echo ":: Modo supervisado."
+    "${update_cmd[@]}"
+    status=$?
+fi
+
+if [[ $status -ne 0 ]]; then
+    echo ":: ERROR - La actualización ha fallado."
+    notify -u critical -i dialog-error "Actualización fallida" \
+        "Revisa la terminal${unattended:+ o $log}."
     exit 1
 fi
 
 # Flatpak
-if [[ $(_checkCommandExists "flatpak") == 0 ]]; then
+if has flatpak; then
     echo ":: Buscando actualizaciones de Flatpak..."
-    # -y para no confirmar
     flatpak update -y
 fi
 
-# Reload Waybar
-pkill -RTMIN+1 waybar
-
-# Guardar la fecha del último éxito
-mkdir -p ~/.cache/ml4w
-date +"%A, %d de %B" | sed 's/./\U&/' >~/.cache/ml4w/last_update.txt
-
-# Notificación visual
-if [[ $(_checkCommandExists "notify-send") == 0 ]]; then
-    notify-send -i software-update-available "Actualización completada" "Tu sistema se ha actualizado correctamente."
+# Aviso si Qt ha quedado desincronizado
+qt_base=$(pacman -Q qt6-base 2>/dev/null | awk '{print $2}' | cut -d- -f1)
+qt_decl=$(pacman -Q qt6-declarative 2>/dev/null | awk '{print $2}' | cut -d- -f1)
+if [[ -n "$qt_base" && "$qt_base" != "$qt_decl" ]]; then
+    echo ":: ⚠️  Qt desincronizado (base $qt_base, declarative $qt_decl)."
+    echo "   El repo está a medias: repite la actualización más tarde."
+    notify -u critical "Qt desincronizado" \
+        "base $qt_base / declarative $qt_decl. Repite la actualización luego."
+    exit 2
 fi
 
+pkill -RTMIN+1 waybar
+date +"%A, %d de %B" | sed 's/./\U&/' >"$HOME/.cache/ml4w/last_update.txt"
+
+notify -i software-update-available "Actualización completada" \
+    "Tu sistema se ha actualizado correctamente."
 echo ":: ¡Todo listo! El sistema está al día."

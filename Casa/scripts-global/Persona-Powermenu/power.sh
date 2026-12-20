@@ -5,8 +5,6 @@
 #/_/   \___/__,__/\__/_/
 #
 
-ARCHIVO_LOG="$HOME/Documentos/tiempos_qbittorrent.log"
-
 # Pillamos el entorno y lo pasamos a minúsculas
 DESKTOP="${XDG_CURRENT_DESKTOP,,}"
 
@@ -33,20 +31,6 @@ terminate_clients() {
         done
         # Le damos un pelín de margen para que terminen de procesar el cierre
         sleep 0.5
-    fi
-
-    # 2. Cierre y medición de qBittorrent
-    if systemctl --user is-active --quiet qbittorrent-nox.service; then
-        echo ":: Deteniendo qBittorrent..."
-        echo "--- Fecha: $(date '+%Y-%m-%d %H:%M:%S') ---" >>"$ARCHIVO_LOG"
-
-        inicio=$(date +%s.%N)
-        systemctl --user stop --wait qbittorrent-nox.service
-        fin=$(date +%s.%N)
-        duracion=$(awk -v t1="$inicio" -v t2="$fin" 'BEGIN{printf "%.3f", t2-t1}')
-
-        echo "Intento $INTENTO | qbittorrent tardó: $duracion segundos" >>"$ARCHIVO_LOG"
-        echo "" >>"$ARCHIVO_LOG"
     fi
 
     # 3. Listeners
