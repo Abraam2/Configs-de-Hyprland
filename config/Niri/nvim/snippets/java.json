@@ -1,14 +1,26 @@
 {
   "System.out.printf": {
-    "prefix": "printf",
+    "prefix": "souf",
     "body": ["System.out.printf(\"$1%n\", $2);$0"],
     "description": "System.out.printf() con salto de línea limpio"
   },
 
-  "If Statement": {
-    "prefix": "if",
-    "body": ["if ($1) {", "\t$0", "}"],
-    "description": "Estructura limpia para condicional IF"
+  "System.out.print": {
+    "prefix": "sou",
+    "body": ["System.out.print(\"$1%n\", $2);$0"],
+    "description": "Print seco"
+  },
+
+  "System.out.println": {
+    "prefix": "sout",
+    "body": ["System.out.println($0);"],
+    "description": "Println seco"
+  },
+
+  "ln": {
+    "prefix": "ln",
+    "body": ["System.out.println($0);"],
+    "description": "Println seco"
   },
 
   "Else If Statement": {
@@ -38,5 +50,66 @@
     "prefix": "hashmap",
     "body": ["var $1 = new HashMap<${2:TClave}, ${3:TValor}>();$0"],
     "description": "Crear nuevo HashMap"
+  },
+
+  "for": {
+    "prefix": "for",
+    "body": [
+      "for (int ${1:i} = ${2:0}; ${1:i} <= ${3:max}; ${1:i}++) {",
+      "    $0",
+      "}"
+    ],
+    "description": "For contador"
+  },
+
+  "forr": {
+    "prefix": "forr",
+    "body": [
+      "for (int ${1:i} = ${2:lenght - 1}; ${1:i} >= 0; ${1:i}--) {",
+      "    $0",
+      "}"
+    ],
+    "description": "For contador negativo"
+  },
+
+  "read_int": {
+    "prefix": "rdint",
+    "body": [
+      "int ${1:n} = Integer.parseInt(IO.readln(\"Ingresa ${2:un número entero}: \"));",
+      "$0"
+    ],
+    "description": "Leer un entero por consola (Integer.parseInt)"
+  },
+  "read_double": {
+    "prefix": "rddouble",
+    "body": [
+      "double ${1:d} = Double.parseDouble(IO.readln(\"Ingresa ${2:un número decimal}: \"));",
+      "$0"
+    ],
+    "description": "Leer un double por consola (Double.parseDouble)"
+  },
+  "read_string": {
+    "prefix": "rdstr",
+    "body": [
+      "String ${1:cadena} = IO.readln(\"Ingresa ${2:un texto}: \");",
+      "$0"
+    ],
+    "description": "Leer un String por consola (IO.readln directo)"
+  },
+  "read_bool": {
+    "prefix": "rdbool",
+    "body": [
+      "boolean ${1:respuesta} = IO.readln(\"Ingresa ${2:sí/no}: \").trim().equalsIgnoreCase(\"s\");",
+      "$0"
+    ],
+    "description": "Leer un boolean por consola interpretando 's' como true"
+  },
+  "read_long": {
+    "prefix": "rdlong",
+    "body": [
+      "long ${1:numeroGrande} = Long.parseLong(IO.readln(\"Ingresa ${2:un número grande}: \"));",
+      "$0"
+    ],
+    "description": "Leer un long por consola (Long.parseLong)"
   }
 }

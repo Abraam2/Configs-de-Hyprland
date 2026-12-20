@@ -42,6 +42,13 @@ alias gparted='xhost +si:localuser:root && sudo gparted && xhost -si:localuser:r
 alias metrolist='~/repos/Metrolist/gradlew :app:assembleDebug && adb install -r app/build/outputs/apk/foss/debug/app-foss-debug.apk'
 
 # -----------------------------------------------------
+# Clase
+# -----------------------------------------------------
+
+alias bd-start='docker start oracle-clase'
+alias bd-stop='docker stop oracle-clase'
+
+# -----------------------------------------------------
 # TV
 # -----------------------------------------------------
 

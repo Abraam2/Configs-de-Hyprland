@@ -18,16 +18,21 @@ return {
           log_level = "Verbose", -- Obliga al servidor a cantar todo
         },
         lsp = {
+          enabled = true,
           roslynator_enabled = false,
           auto_refresh_codelens = false, -- deja de refrescar las lentes solo
           config = {
             settings = {
               ["csharp|code_lens"] = {
-                dotnet_enable_references_code_lens = false, -- quita "0 referencias"
+                dotnet_enable_references_code_lens = true, -- quita "0 referencias"
                 dotnet_enable_tests_code_lens = false,
               },
             },
           },
+        },
+        auto_bootstrap_namespace = {
+          enabled = true,
+          type = "block_scoped", -- o "file_scoped" si lo prefieres
         },
       })
     end,

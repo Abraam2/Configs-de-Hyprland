@@ -4,6 +4,20 @@
 ---@diagnostic disable-next-line: undefined-global
 local LazyVim = require("lazyvim.util")
 
+-- ============================================================================
+-- BLINDAJE VSCode-Neovim
+-- ============================================================================
+local is_vscode = vim.g.vscode
+local has_snacks = pcall(require, "snacks")
+
+local function hide_notif()
+  if not is_vscode and has_snacks then
+    pcall(function()
+      Snacks.notifier.hide()
+    end)
+  end
+end
+
 -------------------------------------------------------------------------------
 --                                  ÍNDICE                                   --
 -------------------------------------------------------------------------------
@@ -19,25 +33,32 @@ local LazyVim = require("lazyvim.util")
 -------------------------------------------------------------------------------
 --                         0. ZONA DE PRUEBAS                             --
 -------------------------------------------------------------------------------
-Snacks.toggle
-  .new({
-    id = "blink_cmp",
-    name = "blink.cmp",
-    get = function()
-      return not vim.g.blink_disabled
-    end,
-    set = function(state)
-      vim.g.blink_disabled = not state
-      if vim.g.blink_disabled then
-        require("blink.cmp").hide()
-      end
-    end,
-  })
-  :map("<leader>cL")
+---
+if not is_vscode and has_snacks then
+  Snacks.toggle
+    .new({
+      id = "blink_cmp",
+      name = "blink.cmp",
+      get = function()
+        return not vim.g.blink_disabled
+      end,
+      set = function(state)
+        vim.g.blink_disabled = not state
+        if vim.g.blink_disabled then
+          pcall(function()
+            require("blink.cmp").hide()
+          end)
+        end
+      end,
+    })
+    :map("<leader>cL")
+end
 
-vim.keymap.set("n", "<leader>cD", function()
-  vim.diagnostic.enable(not vim.diagnostic.is_enabled())
-end, { desc = "Toggle diagnostics (all)" })
+if not is_vscode then
+  vim.keymap.set("n", "<leader>cD", function()
+    vim.diagnostic.enable(not vim.diagnostic.is_enabled())
+  end, { desc = "Toggle diagnostics (all)" })
+end
 
 -- Al pulsar Alt + ñ en modo inserción: escribe {} y retrocede el cursor un espacio
 vim.keymap.set("i", "<M-ñ>", "{}<Left>", { desc = "Insertar llaves con cursor en medio" })
@@ -51,7 +72,7 @@ vim.keymap.set("i", "<M-a>", "<></>", { desc = "Insertar tag con cursor en medio
 vim.keymap.set("i", "<M-f>", "[]<Left>", { desc = "Insertar llaves con cursor en medio" })
 vim.keymap.set("i", "<C-f>", "[]<Left>", { desc = "Insertar llaves con cursor en medio" })
 
-if not vim.g.vscode then
+if not is_vscode then
   local live = require("utils.liveExp")
   local wk = require("which-key")
   wk.add({
@@ -73,8 +94,9 @@ if not vim.g.vscode then
     },
   })
 end
+
 -------------------------------------------------------------------------------
---                         1. ARCHIVOS Y NAVEGACIÓN                          --
+--                    1. ARCHIVOS Y NAVEGACIÓN                               --
 -------------------------------------------------------------------------------
 
 -- En modo visual: Tab sangra a la derecha, Shift+Tab a la izquierda
@@ -84,10 +106,55 @@ vim.keymap.set("v", "<S-Tab>", "<gv", { desc = "Indentar a la izquierda y manten
 vim.keymap.set("v", "L", ">gv", { desc = "Indentar a la derecha" })
 vim.keymap.set("v", "H", "<gv", { desc = "Indentar a la izquierda" })
 
--- Buscar archivos (incluyendo ocultos e ignorados por git)
-vim.keymap.set("n", "<leader>fa", function()
-  Snacks.picker.files({ hidden = true, ignored = true })
-end, { desc = "Find files including hidden and gitignored" })
+if not is_vscode and has_snacks then
+  -- Buscar archivos (incluyendo ocultos e ignorados por git)
+  vim.keymap.set("n", "<leader>fa", function()
+    Snacks.picker.files({ hidden = true, ignored = true })
+  end, { desc = "Find files including hidden and gitignored" })
+
+  -- Buscar archivos en toda la carpeta .config del sistema
+  vim.keymap.set("n", "<leader>fC", function()
+    Snacks.picker.files({
+      cwd = vim.fn.expand("~/.config"),
+      hidden = true,
+    })
+  end, { desc = "Buscar en toda la carpeta .config" })
+
+  vim.keymap.set("n", "<leader>C", function()
+    Snacks.picker.files({
+      cwd = vim.fn.expand("~/.config"),
+      hidden = true,
+    })
+  end, { desc = "Buscar en toda la carpeta .config" })
+
+  vim.keymap.set("n", "<leader>fN", function()
+    Snacks.picker.files({
+      cwd = vim.fn.expand("~/.config/nvim"),
+    })
+  end, { desc = "Buscar en la configuración de Neovim" })
+
+  vim.keymap.set("n", "<leader>N", function()
+    Snacks.picker.files({
+      cwd = vim.fn.expand("~/.config/nvim"),
+    })
+  end, { desc = "Buscar en la configuración de Neovim" })
+
+  vim.keymap.set("n", "<leader>fm", function()
+    Snacks.picker.files({
+      cwd = vim.fn.expand("~/.mydots"),
+    })
+  end, { desc = "Buscar en ~/.mydots" })
+
+  vim.keymap.set("n", "<leader>m", function()
+    Snacks.picker.files({
+      cwd = vim.fn.expand("~/.mydots"),
+    })
+  end, { desc = "Buscar en ~/.mydots" })
+
+  vim.keymap.set("n", "<leader>fP", "<cmd>lua Snacks.picker.projects() <cr>", { desc = "Open Projects Menu" })
+
+  vim.keymap.set("n", "<leader>B", "<cmd>lua Snacks.picker.lines()<cr>", { desc = "Search Lines In Buffer" })
+end
 
 -- Autoidentar
 vim.keymap.set("n", "<leader>=", function()
@@ -98,52 +165,8 @@ end, { desc = "Autoidentar el documento" })
 
 pcall(vim.keymap.del, "n", "<leader>fc")
 
--- Buscar archivos en toda la carpeta .config del sistema
-vim.keymap.set("n", "<leader>fC", function()
-  Snacks.picker.files({
-    cwd = vim.fn.expand("~/.config"),
-    hidden = true,
-  })
-end, { desc = "Buscar en toda la carpeta .config" })
-
--- Buscar archivos en toda la carpeta .config del sistema
-vim.keymap.set("n", "<leader>C", function()
-  Snacks.picker.files({
-    cwd = vim.fn.expand("~/.config"),
-    hidden = true,
-  })
-end, { desc = "Buscar en toda la carpeta .config" })
-
-vim.keymap.set("n", "<leader>fN", function()
-  Snacks.picker.files({
-    cwd = vim.fn.expand("~/.config/nvim"),
-  })
-end, { desc = "Buscar en la configuración de Neovim" })
-
-vim.keymap.set("n", "<leader>N", function()
-  Snacks.picker.files({
-    cwd = vim.fn.expand("~/.config/nvim"),
-  })
-end, { desc = "Buscar en la configuración de Neovim" })
-
-vim.keymap.set("n", "<leader>fm", function()
-  Snacks.picker.files({
-    cwd = vim.fn.expand("~/.mydots"),
-  })
-end, { desc = "Buscar en ~/.mydots" })
-
-vim.keymap.set("n", "<leader>m", function()
-  Snacks.picker.files({
-    cwd = vim.fn.expand("~/.mydots"),
-  })
-end, { desc = "Buscar en ~/.mydots" })
-
-vim.keymap.set("n", "<leader>fP", "<cmd>lua Snacks.picker.projects() <cr>", { desc = "Open Projects Menu" })
-
 -- Alternar entre el buffer actual y el anterior
 vim.keymap.set("n", "<leader>.", "<cmd>e #<cr>", { desc = "Switch to Other Buffer" })
-
-vim.keymap.set("n", "<leader>B", "<cmd>lua Snacks.picker.lines()<cr>", { desc = "Search Lines In Buffer" })
 
 -- Ver ruta absoluta del archivo actual (File Path)
 vim.keymap.set("n", "<leader>fp", function()
@@ -196,16 +219,16 @@ vim.keymap.set("n", "<leader>Dp", "<cmd>lua vim.notify(vim.fn.getcwd())<cr>", { 
 --                          2. GUARDADO INTELIGENTE                          --
 -------------------------------------------------------------------------------
 
--- Comando y atajo para guardar con SUDO (usando Suda.vim)
+if not is_vscode then
+  -- Comando y atajo para guardar con SUDO (usando Suda.vim)
+  vim.api.nvim_create_user_command("SW", function()
+    vim.cmd("SudaWrite")
+  end, { desc = "Guardar con Suda" })
 
-vim.api.nvim_create_user_command("SW", function()
-  vim.cmd("SudaWrite")
-end, { desc = "Guardar con Suda" })
-
-vim.keymap.set("n", "<leader>J", "<cmd>SW<cr>", { desc = "Save As Sudo" })
+  vim.keymap.set("n", "<leader>J", "<cmd>SW<cr>", { desc = "Save As Sudo" })
+end
 
 -- Función de guardado que pide nombre si el archivo es nuevo
-
 local function smart_save()
   local filename = vim.api.nvim_buf_get_name(0)
 
@@ -213,7 +236,6 @@ local function smart_save()
     vim.ui.input({ prompt = "Nombre para el nuevo archivo: " }, function(input)
       if input and input ~= "" then
         vim.cmd("write " .. input)
-
         vim.notify("Archivo guardado como: " .. input)
       end
     end)
@@ -231,23 +253,23 @@ vim.keymap.set("n", "<leader>ba", "<cmd>%bd<cr>", { desc = "Delete all buffers" 
 --                                3. TERMINAL                                --
 -------------------------------------------------------------------------------
 
-local function smart_terminal_toggle(dir)
-  local wins = vim.api.nvim_list_wins()
-  for _, win in ipairs(wins) do
-    local buf = vim.api.nvim_win_get_buf(win)
-    if vim.bo[buf].buftype == "terminal" then
-      vim.api.nvim_win_close(win, true)
-      return
+if not is_vscode then
+  local function smart_terminal_toggle(dir)
+    local wins = vim.api.nvim_list_wins()
+    for _, win in ipairs(wins) do
+      local buf = vim.api.nvim_win_get_buf(win)
+      if vim.bo[buf].buftype == "terminal" then
+        vim.api.nvim_win_close(win, true)
+        return
+      end
     end
+    Snacks.terminal.toggle(nil, {
+      cwd = dir,
+      win = { position = "bottom", height = 12 },
+    })
   end
-  Snacks.terminal.toggle(nil, {
-    cwd = dir,
-    win = { position = "bottom", height = 12 },
-  })
-end
 
--- BLINDAJE DE WHICH-KEY PARA LA TERMINAL
-if not vim.g.vscode then
+  -- BLINDAJE DE WHICH-KEY PARA LA TERMINAL
   local wk = require("which-key")
   wk.add({
     { "<leader>T", group = "terminal", icon = "" },
@@ -272,36 +294,38 @@ end
 --                               4. SCRATCH BUFFERS                          --
 -------------------------------------------------------------------------------
 
-vim.keymap.del("n", "<leader>`")
-vim.keymap.del("n", "<leader>,")
+if not is_vscode and has_snacks then
+  pcall(vim.keymap.del, "n", "<leader>`")
+  pcall(vim.keymap.del, "n", "<leader>,")
 
--- Abrir/Alternar scratch buffer rápido
-vim.keymap.set("n", "<leader>,", function()
-  Snacks.scratch()
-end, { desc = "Toggle Scratch Buffer" })
+  -- Abrir/Alternar scratch buffer rápido
+  vim.keymap.set("n", "<leader>,", function()
+    Snacks.scratch()
+  end, { desc = "Toggle Scratch Buffer" })
 
--- Seleccionar un scratch existente de la lista
-vim.keymap.set("n", "<leader>bs", function()
-  Snacks.picker.scratch()
-end, { desc = "Select Scratch Buffer" })
+  -- Seleccionar un scratch existente de la lista
+  vim.keymap.set("n", "<leader>bs", function()
+    Snacks.picker.scratch()
+  end, { desc = "Select Scratch Buffer" })
 
--- Crear un nuevo scratch de Markdown con nombre personalizado
-vim.keymap.set("n", "<leader>bS", function()
-  vim.ui.input({ prompt = "Nombre del Scratch: " }, function(input)
-    if input and input ~= "" then
-      Snacks.scratch.open({ name = input, ft = "markdown" })
-      vim.schedule(function()
-        vim.bo.filetype = "markdown"
-      end)
-    end
-  end)
-end, { desc = "Create New Markdown Scratch" })
+  -- Crear un nuevo scratch de Markdown con nombre personalizado
+  vim.keymap.set("n", "<leader>bS", function()
+    vim.ui.input({ prompt = "Nombre del Scratch: " }, function(input)
+      if input and input ~= "" then
+        Snacks.scratch.open({ name = input, ft = "markdown" })
+        vim.schedule(function()
+          vim.bo.filetype = "markdown"
+        end)
+      end
+    end)
+  end, { desc = "Create New Markdown Scratch" })
+end
 
 -------------------------------------------------------------------------------
 --                             5. EJECUCIÓN DE CÓDIGO                        --
 -------------------------------------------------------------------------------
 
-if not vim.g.vscode then
+if not is_vscode then
   local runcode = require("utils.runcode")
   local wk = require("which-key")
   wk.add({
@@ -336,9 +360,6 @@ pcall(vim.keymap.del, "i", "<A-k>")
 pcall(vim.keymap.del, "v", "<A-j>")
 pcall(vim.keymap.del, "v", "<A-k>")
 
--- Borrar palabra entera hacia atrás con Ctrl + Backspace en modo insertar
--- vim.keymap.set("i", "<C-H>", "<C-w>", { desc = "Borrar palabra hacia atrás" })
-
 -- Borrado inteligente con Ctrl + Backspace (<C-h>): borra línea/indentación si está vacía, o palabra si hay texto
 vim.keymap.set("i", "<C-h>", function()
   local col = vim.fn.col(".") - 1
@@ -366,12 +387,6 @@ vim.keymap.set({ "n" }, "d", '"_d', { remap = false, desc = "Delete without copy
 
 -- Hacer que 'c' (cambiar) mande siempre al agujero negro
 vim.keymap.set({ "n" }, "c", '"_c', { remap = false, desc = "Change without copy" })
-
--- -- 'XX' (dos veces Shift+x) corta la línea entera de verdad al portapapeles
--- vim.keymap.set("n", "XX", "dd", { remap = false, desc = "Operar cortando al portapapeles" })
---
--- -- 'X' en modo visual corta la selección entera de verdad al portapapeles
--- vim.keymap.set("v", "X", "d", { remap = false, desc = "Cortar selección al portapapeles" })
 
 -- Operador 'X' para cortar al portapapeles con cualquier movimiento (Xiw, X$, etc.)
 _G.cortar_operador = function(type)
@@ -413,8 +428,18 @@ vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Bajar media pantalla centrado"
 vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Subir media pantalla centrado" })
 
 -- SOLUCIÓN REAL: Mover líneas y bloques con Alt + Shift + j/k (A-J y A-K mayúsculas) - Silencioso
-vim.keymap.set("n", "<A-J>", "<cmd>m .+1<cr>==<cmd>lua Snacks.notifier.hide()<cr>", { desc = "Mover línea abajo" })
-vim.keymap.set("n", "<A-K>", "<cmd>m .-2<cr>==<cmd>lua Snacks.notifier.hide()<cr>", { desc = "Mover línea arriba" })
+vim.keymap.set("n", "<A-J>", function()
+  vim.cmd("m .+1")
+  vim.cmd("normal! ==")
+  hide_notif()
+end, { desc = "Mover línea abajo" })
+
+vim.keymap.set("n", "<A-K>", function()
+  vim.cmd("m .-2")
+  vim.cmd("normal! ==")
+  hide_notif()
+end, { desc = "Mover línea arriba" })
+
 vim.keymap.set("v", "<A-J>", ":m '>+1<cr>gv=gv", { desc = "Mover bloque abajo", silent = true })
 vim.keymap.set("v", "<A-K>", ":m '<-2<cr>gv=gv", { desc = "Mover bloque arriba", silent = true })
 
@@ -438,10 +463,12 @@ vim.keymap.set("i", ",", ",<C-g>u")
 vim.keymap.set("i", "<C-l>", "<Esc>S", { desc = "Limpiar línea y seguir escribiendo" })
 
 -- Yanky: Abrir el historial de copiado con ventana de PREVIEW usando Ctrl + y
-vim.keymap.set("i", "<C-y>", function()
-  ---@diagnostic disable-next-line: undefined-field
-  Snacks.picker.yanky()
-end, { desc = "Historial Yanky (con Preview)" })
+if not is_vscode and has_snacks then
+  vim.keymap.set("i", "<C-y>", function()
+    ---@diagnostic disable-next-line: undefined-field
+    Snacks.picker.yanky()
+  end, { desc = "Historial Yanky (con Preview)" })
+end
 
 -- Registros: Acceder a los registros de Neovim con Alt + r
 vim.keymap.set("i", "<A-r>", "<C-r>", { desc = "Insertar desde registro" })
