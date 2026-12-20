@@ -1,4 +1,7 @@
+
 # Configuración personal de las dotfiles ML4W, contiene config para Hyprland y Niri
+
+<img width="1920" height="1038" alt="chihiro2" src="https://github.com/user-attachments/assets/b9d99429-e3ed-4eed-9755-565de597279b" />
 
 [Web oficial del proyecto](https://ml4w.com/os/)
 
